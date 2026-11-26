@@ -1181,8 +1181,11 @@ function abrirEdicaoNota(idx) {
   GRADES_EDIT.forEach(function(g) {
     var qt = parseFloat(f['qt_'+g[0]])||0;
     if(qt<=0) return;
-    html += '<div class="field" style="margin-bottom:10px"><label>' + g[1] + ' (' + qt + ' sc) &#x2014; R$/saca</label>' +
-      '<input type="text" id="edit-pr-' + g[0] + '" inputmode="decimal" value="' + (parseFloat(f['pr_'+g[0]])||0).toFixed(2).replace('.',',') + '" oninput="mascaraDinheiro(this)"/></div>';
+    html += '<div style="display:flex;gap:8px;margin-bottom:10px">' +
+      '<div class="field" style="flex:1;margin:0"><label>' + g[1] + ' &#x2014; sacas</label>' +
+      '<input type="number" id="edit-qt-' + g[0] + '" inputmode="decimal" min="0" step="any" value="' + qt + '"/></div>' +
+      '<div class="field" style="flex:1;margin:0"><label>R$/saca</label>' +
+      '<input type="text" id="edit-pr-' + g[0] + '" inputmode="decimal" value="' + (parseFloat(f['pr_'+g[0]])||0).toFixed(2).replace('.',',') + '" oninput="mascaraDinheiro(this)"/></div></div>';
   });
   html += '<div class="tog-row" style="margin:14px 0 10px;padding-top:14px;border-top:1px solid #f0f0f0">' +
     '<div><div class="tog-label">Frete</div><div class="tog-sub">Descontar frete do total</div></div>' +
@@ -1205,9 +1208,11 @@ function salvarEdicaoNota() {
   var sub = 0, sacas = 0;
   var patch = {};
   GRADES_EDIT.forEach(function(g) {
-    var qt = parseFloat(f['qt_'+g[0]])||0;
+    var qtInput = document.getElementById('edit-qt-'+g[0]);
+    var qt = qtInput ? Math.max(0, parseFloat(qtInput.value.replace(',','.'))||0) : (parseFloat(f['qt_'+g[0]])||0);
     var input = document.getElementById('edit-pr-'+g[0]);
     var pr = input ? parseDinheiro('edit-pr-'+g[0]) : (parseFloat(f['pr_'+g[0]])||0);
+    patch['qt_'+g[0]] = qt;
     patch['pr_'+g[0]] = pr;
     sub += qt*pr;
     sacas += qt;
@@ -1221,6 +1226,7 @@ function salvarEdicaoNota() {
   var descVal = parseFloat(f.desc_valor)||0;
   var totalFinal = Math.max(0, sub-freteTotal-funrural-descVal);
   var comissaoTotal = parseDinheiro('edit-comissao-total');
+  patch.sacas = sacas;
   patch.subtotal = sub;
   patch.frete_saco = freteSaco;
   patch.tem_frete = temFrete;
